@@ -1,38 +1,44 @@
-# Architecture Plan
+# Architecture
 
-**Status:** Proposed. Validate during Phase 0 before implementation.
+Status: initial implementation selected; hardening and integration verification remain in progress.
 
-## Goals
-Reuse mature Chromium/browser technology; keep the application focused; isolate untrusted preview content; make emulation deterministic and testable; do not own or replace the developer's server.
+## Components
 
-## Logical components
-- **Desktop host:** application lifecycle, windows, menus, settings, packaging.
-- **Preview surface:** dedicated browser context/view for target page; considered untrusted.
-- **Emulation controller:** viewport, device scale factor, orientation, supported touch emulation.
-- **Navigation controller:** URL validation, redirects, external links, pop-up policy, load failures.
-- **Diagnostics:** console events, page exceptions, navigation/resource failures.
-- **Application UI:** URL controls, preview, profiles, settings, diagnostics.
-- **Shared contracts:** validated messages and data structures.
-
-## Candidate technology
-Electron + React + TypeScript + Chrome DevTools Protocol (CDP) is a hypothesis, not a final decision. Research Responsively App before selecting build-vs-adapt.
+- Desktop host (Electron main): lifecycle, BrowserWindow, WebContentsView, URL/navigation policy, permissions and CDP commands.
+- Application UI (React renderer): address bar, device controls, viewport stage, status and diagnostics.
+- Preload bridge: narrow typed API for the application UI only.
+- Preview surface: separate sandboxed WebContentsView loading the developer target page.
+- Shared contracts: device profiles, bounds and URL validation.
 
 ## Trust boundaries
-1. Privileged desktop host.
-2. Narrow preload bridge exposing explicit capabilities.
-3. Application UI.
-4. Untrusted previewed website.
 
-Preview content must not receive Node.js, filesystem, shell, unrestricted IPC, or application secrets. If Electron is selected, context isolation stays enabled, Node integration disabled for preview content, and sandboxing enabled where supported.
+1. Main process is privileged and owns navigation/emulation.
+2. Application UI has no direct Node.js access and receives only explicitly exposed bridge methods.
+3. Previewed website is untrusted and runs in its own WebContentsView with no preload bridge, no Node integration and sandboxing enabled.
 
-## Data flow
-User submits URL/settings -> validated host navigation -> isolated preview loads -> emulation settings applied -> browser events normalized -> UI displays status/diagnostics. HMR is provided by the developer's existing server/page runtime.
+Preview content must never call privileged IPC directly. IPC handlers validate that the sender is the application UI webContents.
 
-## Network policy
-Focus on explicit HTTP/HTTPS URLs and local development addresses. Do not add public tunnelling or silently expose local services to LAN. Treat redirects, pop-ups, and custom protocols as explicit policy decisions. Localhost pages may still reach other local services; review this risk.
+## Preview lifecycle
+
+1. User submits an HTTP/HTTPS URL.
+2. Main process normalizes and validates the URL.
+3. Preview WebContentsView loads the target.
+4. UI reports the visible viewport rectangle; main process applies validated bounds.
+5. Main process applies device metrics and optional touch emulation through the preview debugger session.
+6. Console and navigation failures are forwarded to the UI as diagnostics.
+
+## Emulation
+
+V1 supports viewport width/height, device scale factor, mobile metrics and touch emulation. This is Chromium emulation, not a full Android OS or OEM device runtime. Rotation swaps viewport dimensions.
+
+## Navigation and permissions
+
+Only HTTP and HTTPS addresses are accepted. Preview pop-ups are denied. Permissions are denied by default. File, JavaScript and custom-protocol navigation is blocked. Redirects remain subject to the HTTP/HTTPS check.
+
+## HMR
+
+The developer's existing server and page runtime remain responsible for HMR/live reload. DroidView does not watch source files or inject a second live-reload server.
 
 ## Testing
-Unit tests for URL/profile/settings/message validation; integration tests for navigation and emulation; E2E tests using a local fixture; security tests for IPC, navigation, and isolation; manual checks for DPR, orientation, scrolling, touch, and HMR.
 
-## Open questions
-Reuse Responsively or build focused shell; browser embedding API; CDP lifecycle; Electron/runtime baseline; DevTools strategy; Playwright test-only role; Windows packaging/update strategy. Record decisions in DECISIONS.md.
+Unit tests cover URL normalization and protocol rejection. CI performs TypeScript checks, unit tests and a production bundle. Next: local fixture E2E for navigation, bounds, metrics, touch, diagnostics and IPC sender validation.
