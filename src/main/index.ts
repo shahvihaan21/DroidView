@@ -83,8 +83,8 @@ function createWindow() {
       sendDiagnostic(`Navigation failed (${code}): ${description} — ${validatedURL}`);
     }
   });
-  previewContents.on('console-message', (_event, details) => {
-    sendDiagnostic(`Console ${details.level}: ${details.message}`);
+  previewContents.on('console-message', (_event, level, message) => {
+    sendDiagnostic(`Console ${level}: ${message}`);
   });
   previewContents.on('render-process-gone', (_event, details) => {
     sendStatus('Preview process stopped');
