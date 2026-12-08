@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { DeviceProfile } from '../../../shared/types';
+import type { FormEvent } from 'react';
+import type { DeviceProfile } from '../../shared/types';
 
 const devices: DeviceProfile[] = [
   { id: 'pixel-8', name: 'Pixel 8', width: 412, height: 915, deviceScaleFactor: 2.625 },
@@ -46,7 +47,7 @@ export default function App() {
 
   useEffect(() => { window.droidview.setDevice(profile, touch); }, [profile, touch]);
 
-  async function navigate(event?: React.FormEvent) {
+  async function navigate(event?: FormEvent) {
     event?.preventDefault();
     setError('');
     const result = await window.droidview.navigate(url);
