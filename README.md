@@ -1,29 +1,48 @@
 # DroidView
 
-A lightweight desktop workspace for previewing responsive mobile web interfaces.
+A focused Windows-first desktop preview tool for mobile web interfaces.
 
-> DroidView renders web pages in a configurable Android-style viewport using browser technology. It is not a full Android emulator and does not run Android or native Android applications.
+DroidView renders web projects in a configurable mobile-sized Chromium viewport. It is a virtual browser preview, not a full Android OS emulator.
 
-## Status
-**Phase 0 — Research and architecture.** No functional application is implemented yet. The technology stack and reuse strategy remain subject to research.
+## Current implementation
 
-## Intended V1
-- Load a developer's existing local HTTP/HTTPS development URL.
-- Preview in one mobile viewport.
-- Configure width, height, device pixel ratio, orientation, and device profiles.
-- Support mouse interaction, scrolling, and browser-supported touch emulation.
-- Preserve the development server's existing HMR/live-reload behaviour.
-- Surface console messages, JavaScript errors, and navigation failures.
-- Provide access to Chromium debugging tools where appropriate.
+The initial implementation uses an independently authored Electron + React + TypeScript shell. It uses Electron's Chromium runtime and a separate WebContentsView for the untrusted preview page. Features include URL loading, device presets, custom viewport dimensions, DPR and touch emulation, rotation, refresh, Chromium DevTools, and basic console/navigation diagnostics.
 
-## Principles
-1. Reuse maintained technology before rebuilding.
-2. Keep V1 focused on one useful preview.
-3. Treat previewed web content as untrusted.
-4. Be honest about browser-emulation limitations.
-5. Claim completion only after testing.
+## Requirements
 
-## Project documents
-See [docs/PRODUCT_SPEC.md](docs/PRODUCT_SPEC.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/ROADMAP.md](docs/ROADMAP.md), [docs/TECH_STACK.md](docs/TECH_STACK.md), [docs/SECURITY.md](docs/SECURITY.md), [docs/RESEARCH.md](docs/RESEARCH.md), and [docs/DECISIONS.md](docs/DECISIONS.md).
+- Windows 10/11 (initial target)
+- Node.js 22 or newer
+- npm
 
-Implementation setup will be documented after Phase 0 selects the architecture. Electron, React, TypeScript, CDP, Vite, and Playwright are candidates, not finalized decisions.
+## Run
+
+```bash
+npm install
+npm run dev
+```
+
+## Verify
+
+```bash
+npm run typecheck
+npm test
+npm run build
+```
+
+Start your own web development server, then enter its URL (for example http://localhost:5173). Existing project-side HMR remains responsible for live updates; DroidView does not replace your dev server.
+
+## Reuse decision
+
+Responsively App was inspected as a mature Electron-based reference. Its repository root is AGPL-3.0, so DroidView does not copy or fork its implementation. DroidView uses Electron's public APIs in independently authored code, preserving its MIT licence for original code.
+
+## Security
+
+The app UI and previewed website run in separate renderer processes. The preview has no Node integration or preload bridge. Navigation is limited to HTTP/HTTPS, pop-ups are denied, and preview permissions are denied by default. This is a baseline, not a security certification.
+
+## Limitations
+
+A desktop Chromium viewport cannot reproduce every Android OEM browser, GPU pipeline, native API, sensor, font, keyboard, or OS behaviour. Validate important flows on physical devices.
+
+## Licence
+
+DroidView original code: MIT. Third-party dependencies retain their own licences. Responsively source code has not been copied.
