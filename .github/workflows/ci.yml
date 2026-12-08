@@ -20,10 +20,7 @@ jobs:
       - name: Install dependencies
         run: npm install
       - name: Dependency audit
-        shell: pwsh
-        run: |
-          npm audit --json | Out-File -Encoding utf8 audit.json
-          node -e "const a=require('./audit.json'); console.log(JSON.stringify(a.vulnerabilities ?? {}, null, 2))"
+        run: npm audit --audit-level=moderate
       - name: Typecheck
         run: npm run typecheck
       - name: Unit tests
