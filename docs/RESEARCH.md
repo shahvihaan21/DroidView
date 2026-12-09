@@ -1,49 +1,27 @@
-# Research and Reuse Investigation
+# Research and Architecture
 
-Status: initial research complete; DroidView uses an independent focused shell.
+## Product direction
 
-## Responsively App findings (9 December 2026)
+DroidView has moved from a Windows desktop application to a browser-based responsive viewport preview tool. The user prefers opening the product in Chrome/Edge rather than installing or maintaining a desktop wrapper.
 
-Repository: https://github.com/responsively-org/responsively-app
+## Current architecture
 
-- The public repository root licence is AGPL-3.0. Its desktop package manifest includes a MIT metadata field, but that does not override the repository root licence. Treat upstream source as AGPL-3.0 unless maintainers provide authoritative clarification.
-- The current README describes an Electron-based modified browser with synchronized interactions, customizable layouts, shared inspection, 30+ device profiles, screenshots and hot reload.
-- GitHub metadata showed a push on 7 December 2026 and repository metadata updated on 8 December 2026 at the time of inspection.
-- The desktop package uses Electron, React, TypeScript, webpack, Vitest and Playwright. Main-process modules cover browser synchronization, webview security, permissions, DevTools, screenshots, storage and navigation validation.
-- The source tree is substantial and includes a mature desktop application, browser extension and MCP integration. A wholesale fork would bring a large maintenance surface beyond DroidView V1.
+- HTML5 page structure.
+- CSS layout and styling.
+- Browser JavaScript for URL validation, controls, and iframe lifecycle.
+- Node.js built-in HTTP server for local static files.
+- Node.js built-in test runner.
 
-Sources:
-- https://github.com/responsively-org/responsively-app
-- https://github.com/responsively-org/responsively-app/blob/main/LICENSE
-- https://github.com/responsively-org/responsively-app/blob/main/desktop-app/package.json
-- https://github.com/responsively-org/responsively-app/blob/main/desktop-app/src/main/main.ts
+No Electron, React, TypeScript, Vite, electron-vite, or third-party runtime dependencies are used.
 
-## Licence decision
+## Why the architecture changed
 
-Do not copy, fork or adapt Responsively source files into DroidView under its current MIT project licence without a deliberate licence review. The package manifest's MIT metadata is not sufficient evidence to disregard the root AGPL-3.0 licence. DroidView instead uses independently authored code and Electron public APIs. Reconsider source reuse only after legal review and a documented licence decision.
+Electron introduced a separate desktop runtime and Chromium installation lifecycle. The browser-first product direction removes that layer and uses the browser already installed on the user's machine.
 
-## Technology decision
+## Browser limitations and trade-offs
 
-| Technology | Decision | Reason |
-|---|---|---|
-| Electron | Adopt | Bundles Chromium for consistent Windows rendering. |
-| React | Adopt | UI for controls, profiles and diagnostics. |
-| TypeScript | Adopt | Contracts across main/preload/renderer boundaries. |
-| Electron WebContentsView | Adopt | Dedicated Chromium surface separate from privileged UI. |
-| CDP via Electron debugger | Use narrowly | Device metrics and touch emulation; high privilege and version-sensitive. |
-| electron-vite | Adopt | Main, preload and renderer build/dev integration. |
-| Vitest | Adopt | Unit tests. |
-| Playwright | Defer | Useful for future E2E tests; not required at runtime. |
-| Tauri | Reject for V1 | System webview differences conflict with consistent Chromium target. |
-| Responsively fork | Reject for now | AGPL-3.0 and larger scope/maintenance surface. |
+A normal web page cannot programmatically override its host browser's device pixel ratio or touch hardware, access DevTools for a cross-origin iframe, read cross-origin console messages, or bypass X-Frame-Options / CSP frame-ancestors restrictions. Sandboxed iframe behaviour may also affect cookies, storage, and APIs. The UI must describe these limitations rather than pretending to provide full Android emulation.
 
-## Architecture selected
+## Security approach
 
-Main process owns the window, preview WebContentsView, URL validation, navigation policy, permissions and CDP commands. Preload exposes a narrow typed bridge to the local application UI only. Previewed pages run in a separate sandboxed renderer with no Node integration and no preload bridge. Existing developer-server HMR remains owned by the user's project.
-
-## Known risks
-
-- CDP is high privilege and can change across Chromium versions; keep commands minimal and covered by integration tests.
-- Virtual viewport/touch emulation is not a complete Android device emulator.
-- A localhost page can itself make requests to other local services; developer pages are not automatically trustworthy.
-- Initial CI validates typechecking, URL validation and packaging. Runtime interaction, Windows launch, navigation isolation and emulation still require E2E/manual verification.
+Serve only the static app files, bind to loopback by default, restrict URL schemes to HTTP/HTTPS, use a sandboxed iframe, and do not proxy target websites or strip their security headers. Remote access must remain private unless deliberate access controls are implemented.
