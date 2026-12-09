@@ -1,57 +1,59 @@
 # DroidView
 
-A focused Windows-first desktop preview tool for mobile web interfaces.
+A lightweight, browser-based mobile viewport preview tool for web developers.
 
-DroidView renders web projects in a configurable mobile-sized Chromium viewport. It is a virtual browser preview, not a full Android OS emulator.
-
-## Current implementation
-
-The initial implementation uses an independently authored Electron + React + TypeScript shell. It uses Electron's Chromium runtime and a separate `WebContentsView` for the untrusted preview page. Features include URL loading, device presets, custom viewport dimensions, DPR and touch emulation, rotation, refresh, Chromium DevTools, and basic console/navigation diagnostics.
+DroidView runs as a local web application in Chrome, Edge, Firefox, or another modern browser. It does not use Electron, React, TypeScript, or a desktop wrapper.
 
 ## Requirements
 
-- Windows 10/11 (initial target)
-- Node.js 22 or newer
-- npm
+- Node.js 20 or newer
+- A modern browser
 
-## Run
+## Run locally
 
 ```bash
 npm install
 npm run dev
 ```
 
+Open **http://127.0.0.1:4173** in your browser. Start your own development server (for example, Vite at `http://localhost:5173`) and enter its URL into DroidView.
+
+To stop the server, press `Ctrl+C` in the terminal.
+
+## Features
+
+- Mobile-sized iframe viewport
+- Pixel 8, Galaxy S24, and iPhone 15 starting dimensions
+- Custom width and height
+- Portrait/landscape rotation
+- Preview reload
+- Navigation and frame-load status
+- No third-party runtime dependencies
+
+## Browser limitations
+
+DroidView is a responsive viewport tool, not an Android emulator. A regular browser page cannot programmatically override the browser's device pixel ratio, force genuine touch hardware, open DevTools for a cross-origin iframe, or read another origin's console messages. The selected dimensions control the iframe's CSS viewport only.
+
+Some websites send `X-Frame-Options` or `Content-Security-Policy: frame-ancestors` headers that prohibit embedding. DroidView does not bypass those browser security controls. Use a local development server or a target site that explicitly permits iframe embedding.
+
+## Network access
+
+By default the server binds only to `127.0.0.1`. To make it reachable from another device on a trusted network, set `HOST=0.0.0.0` and configure the port/firewall deliberately. Do not expose it to an untrusted network.
+
+## Project layout
+
+- `server.js` — dependency-free local static server
+- `public/index.html` — page structure
+- `public/styles.css` — layout and styling
+- `public/app.js` — browser-side application logic
+- `tests/url.test.js` — URL validation tests
+
 ## Verify
 
 ```bash
-npm run typecheck
-npm test
-npm run build
-npm audit --audit-level=moderate
+npm run check
 ```
-
-Start your own web development server, then enter its URL (for example `http://localhost:5173`). Existing project-side HMR remains responsible for live updates; DroidView does not replace your dev server.
-
-## Workspace
-
-See [docs/WORKSPACE.md](docs/WORKSPACE.md) for the folder layout and placement rules.
-
-## Reuse decision
-
-Responsively App was inspected as a mature Electron-based reference. Its repository root is AGPL-3.0, so DroidView does not copy or fork its implementation. DroidView uses Electron's public APIs in independently authored code, preserving its MIT licence for original code.
-
-## Security
-
-The app UI and previewed website run in separate renderer processes. The preview has no Node integration or preload bridge. Navigation is limited to HTTP/HTTPS, pop-ups are denied, and preview permissions are denied by default. The application UI has a restrictive Content Security Policy and a trusted-navigation check. This is a baseline, not a security certification.
-
-## Limitations
-
-A desktop Chromium viewport cannot reproduce every Android OEM browser, GPU pipeline, native API, sensor, font, keyboard, or OS behaviour. Validate important flows on physical devices.
 
 ## Licence
 
-DroidView original code: MIT. Third-party dependencies retain their own licences. Responsively source code has not been copied.
-
-## Remote development
-
-To work from a phone or another device, see [Remote development with GitHub Codespaces](docs/REMOTE_DEVELOPMENT.md).
+MIT.
