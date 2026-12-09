@@ -1,11 +1,11 @@
 # Remote development from a browser
 
-DroidView itself is now a browser-based application. It can run inside a GitHub Codespace and be opened through a forwarded browser port.
+DroidView is a browser-based application. It can run inside a GitHub Codespace and be opened through a forwarded browser port.
 
 ## Start a Codespace
 
 1. Open the DroidView repository on GitHub.
-2. Select the browser-only branch.
+2. Select the `main` branch.
 3. Choose Code → Codespaces → Create codespace.
 4. Wait for the Node.js container to finish creating.
 5. In the Codespaces terminal, run:
