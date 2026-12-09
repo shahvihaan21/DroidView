@@ -1,7 +1,9 @@
 import { app, BrowserWindow, WebContentsView, ipcMain, session } from 'electron';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { normalizePreviewUrl } from '../shared/url';
-import type { DeviceProfile, PreviewBounds } from '../shared/types';
+import { isValidDeviceProfile, isValidPreviewBounds } from '../shared/validation';
+import type { DeviceProfile } from '../shared/types';
 
 let mainWindow: BrowserWindow | null = null;
 let previewView: WebContentsView | null = null;
@@ -9,7 +11,22 @@ let activeProfile: DeviceProfile = { id: 'pixel-8', name: 'Pixel 8', width: 412,
 let touchEnabled = true;
 
 const isTrustedUi = (event: Electron.IpcMainEvent | Electron.IpcMainInvokeEvent) =>
-  mainWindow !== null && event.sender === mainWindow.webContents;
+  mainWindow !== null && event.sender === mainWindow.webContents
+  && event.senderFrame === mainWindow.webContents.mainFrame;
+
+function isTrustedAppUrl(candidate: string): boolean {
+  try {
+    if (process.env.ELECTRON_RENDERER_URL) {
+      const expected = new URL(process.env.ELECTRON_RENDERER_URL);
+      const actual = new URL(candidate);
+      return actual.origin === expected.origin && actual.pathname === expected.pathname;
+    }
+    return candidate.startsWith('file:')
+      && fileURLToPath(candidate) === join(__dirname, '../renderer/index.html');
+  } catch {
+    return false;
+  }
+}
 
 function sendStatus(status: string) {
   if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('preview:status', status);
@@ -20,7 +37,7 @@ function sendDiagnostic(message: string) {
 }
 
 async function applyEmulation() {
-  if (!previewView) return;
+  if (!previewView || previewView.webContents.isDestroyed()) return;
   const debuggerApi = previewView.webContents.debugger;
   try {
     if (!debuggerApi.isAttached()) debuggerApi.attach('1.3');
@@ -35,7 +52,7 @@ async function applyEmulation() {
       maxTouchPoints: touchEnabled ? 5 : 1
     });
   } catch (error) {
-    sendDiagnostic(`Emulation warning: ${String(error)}`);
+    sendDiagnostic('Emulation warning: ' + String(error));
   }
 }
 
@@ -64,37 +81,44 @@ function createWindow() {
     }
   });
   mainWindow.contentView.addChildView(previewView);
-  previewView.setBounds({ x: 420, y: 160, width: activeProfile.width, height: activeProfile.height });
+  previewView.setBounds({ x: 0, y: 0, width: activeProfile.width, height: activeProfile.height });
   previewView.setBackgroundColor('#ffffff');
-  previewView.setBorderRadius(23);
 
   const previewContents = previewView.webContents;
   previewContents.setWindowOpenHandler(() => ({ action: 'deny' }));
-  const allowWebNavigation = (event: Electron.Event, url: string) => {
+  const restrictPreviewNavigation = (event: Electron.Event, url: string) => {
     try { normalizePreviewUrl(url); } catch { event.preventDefault(); }
   };
-  previewContents.on('will-navigate', allowWebNavigation);
-  previewContents.on('will-redirect', allowWebNavigation);
+  previewContents.on('will-navigate', restrictPreviewNavigation);
+  previewContents.on('will-redirect', restrictPreviewNavigation);
   previewContents.on('did-start-loading', () => sendStatus('Loading preview…'));
   previewContents.on('did-stop-loading', () => sendStatus('Preview ready'));
   previewContents.on('did-fail-load', (_event, code, description, validatedURL, isMainFrame) => {
     if (isMainFrame && code !== -3) {
       sendStatus('Could not load page');
-      sendDiagnostic(`Navigation failed (${code}): ${description} — ${validatedURL}`);
+      sendDiagnostic('Navigation failed (' + code + '): ' + description + ' — ' + validatedURL);
     }
   });
   previewContents.on('console-message', (_event, level, message) => {
-    sendDiagnostic(`Console ${level}: ${message}`);
+    sendDiagnostic('Console ' + level + ': ' + message);
   });
   previewContents.on('render-process-gone', (_event, details) => {
     sendStatus('Preview process stopped');
-    sendDiagnostic(`Preview renderer stopped: ${details.reason}`);
+    sendDiagnostic('Preview renderer stopped: ' + details.reason);
   });
 
-  mainWindow.webContents.setWindowOpenHandler?.(() => ({ action: 'deny' }));
-  mainWindow.on('resize', () => {
-    // The renderer reports the preview slot's exact bounds after layout.
-    mainWindow?.webContents.send('preview:request-bounds');
+  mainWindow.webContents.on('will-navigate', (event, url) => {
+    if (!isTrustedAppUrl(url)) event.preventDefault();
+  });
+  mainWindow.webContents.on('will-redirect', (event, url) => {
+    if (!isTrustedAppUrl(url)) event.preventDefault();
+  });
+  mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  mainWindow.on('resize', () => mainWindow?.webContents.send('preview:request-bounds'));
+  mainWindow.on('closed', () => {
+    try { previewView?.webContents.debugger.detach(); } catch { /* already detached */ }
+    previewView = null;
+    mainWindow = null;
   });
 
   if (process.env.ELECTRON_RENDERER_URL) {
@@ -104,8 +128,9 @@ function createWindow() {
   }
 }
 
-ipcMain.handle('preview:navigate', async (event, input: string) => {
+ipcMain.handle('preview:navigate', async (event, input: unknown) => {
   if (!isTrustedUi(event) || !previewView) return { ok: false, error: 'Request rejected.' };
+  if (typeof input !== 'string') return { ok: false, error: 'Enter a valid URL.' };
   try {
     const url = normalizePreviewUrl(input);
     sendStatus('Connecting…');
@@ -120,14 +145,13 @@ ipcMain.handle('preview:navigate', async (event, input: string) => {
   }
 });
 
-ipcMain.on('preview:refresh', (event) => {
+ipcMain.on('preview:refresh', event => {
   if (isTrustedUi(event)) previewView?.webContents.reload();
 });
 
-ipcMain.on('preview:bounds', (event, bounds: PreviewBounds) => {
-  if (!isTrustedUi(event) || !previewView || !mainWindow) return;
+ipcMain.on('preview:bounds', (event, bounds: unknown) => {
+  if (!isTrustedUi(event) || !previewView || !mainWindow || !isValidPreviewBounds(bounds)) return;
   const content = mainWindow.getContentBounds();
-  if (![bounds.x, bounds.y, bounds.width, bounds.height].every(Number.isFinite)) return;
   const width = Math.max(1, Math.min(Math.round(bounds.width), content.width));
   const height = Math.max(1, Math.min(Math.round(bounds.height), content.height));
   const x = Math.max(0, Math.min(Math.round(bounds.x), content.width - width));
@@ -136,18 +160,14 @@ ipcMain.on('preview:bounds', (event, bounds: PreviewBounds) => {
   void applyEmulation();
 });
 
-ipcMain.on('preview:device', (event, profile: DeviceProfile, touch: boolean) => {
-  if (!isTrustedUi(event) || !previewView) return;
-  if (![profile.width, profile.height, profile.deviceScaleFactor].every(Number.isFinite)) return;
-  if (!Number.isInteger(profile.width) || !Number.isInteger(profile.height)) return;
-  if (profile.width < 240 || profile.width > 1600 || profile.height < 320 || profile.height > 2400) return;
-  if (profile.deviceScaleFactor < 0.5 || profile.deviceScaleFactor > 5) return;
-  activeProfile = { ...profile };
-  touchEnabled = Boolean(touch);
+ipcMain.on('preview:device', (event, profile: unknown, touch: unknown) => {
+  if (!isTrustedUi(event) || !previewView || !isValidDeviceProfile(profile) || typeof touch !== 'boolean') return;
+  activeProfile = profile;
+  touchEnabled = touch;
   void applyEmulation();
 });
 
-ipcMain.on('preview:devtools', (event) => {
+ipcMain.on('preview:devtools', event => {
   if (isTrustedUi(event) && previewView) previewView.webContents.openDevTools({ mode: 'detach' });
 });
 

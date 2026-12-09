@@ -26,22 +26,23 @@ export default function App() {
   }), [deviceId, width, height, dpr]);
 
   useEffect(() => {
-    const offStatus = window.droidview.onStatus(setStatus);
-    const offDiagnostic = window.droidview.onDiagnostic((message) => setLogs(old => [message, ...old].slice(0, 80)));
     const sendBounds = () => {
       const rect = slotRef.current?.getBoundingClientRect();
       if (rect) window.droidview.setBounds({ x: rect.x, y: rect.y, width: rect.width, height: rect.height });
     };
+    const offStatus = window.droidview.onStatus(setStatus);
+    const offDiagnostic = window.droidview.onDiagnostic(message => setLogs(old => [message, ...old].slice(0, 80)));
+    const offBoundsRequest = window.droidview.onBoundsRequest(sendBounds);
     const observer = new ResizeObserver(sendBounds);
     if (slotRef.current) observer.observe(slotRef.current);
     window.addEventListener('resize', sendBounds);
-    const request = () => sendBounds();
-    window.addEventListener('preview-request-bounds', request);
     sendBounds();
     return () => {
-      offStatus(); offDiagnostic(); observer.disconnect();
+      offStatus();
+      offDiagnostic();
+      offBoundsRequest();
+      observer.disconnect();
       window.removeEventListener('resize', sendBounds);
-      window.removeEventListener('preview-request-bounds', request);
     };
   }, []);
 
@@ -94,7 +95,7 @@ export default function App() {
             <div className="preview-slot" ref={slotRef} style={{ width, height }} />
           </div>
         </div>
-        {error && <div className="error-banner">{error}</div>}
+        {error && <div className="error-banner" role="alert">{error}</div>}
         <div className="stage-hint">Your development server remains in control of HMR and live reload.</div>
       </div>
       <aside className="diagnostics">
