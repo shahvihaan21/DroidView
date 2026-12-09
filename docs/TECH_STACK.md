@@ -16,9 +16,9 @@ Status: selected for V1; Electron remains the desktop runtime.
 
 ## Version policy
 
-Runtime and development dependency ranges are declared in package.json. CI uses Node.js 22 and runs dependency audit, typecheck, unit tests and production build on Windows and Ubuntu. The Electron integration suite runs on Windows, the primary target platform.
+Electron is pinned to a tested major/minor release in package.json. Other runtime and development dependencies are declared there. CI uses Node.js 22 and runs dependency audit, typecheck, unit tests and production build on Windows and Ubuntu. The Electron integration suite runs on Windows, the primary target platform.
 
-A committed lockfile must be generated and reviewed on a developer machine before producing a distributable release. Do not publish a release from floating dependency ranges.
+A committed lockfile must be generated and reviewed before producing a distributable release. Do not publish a release from an unreviewed dependency resolution. Do not publish a release from floating dependency ranges.
 
 ## Why Electron remains selected
 
