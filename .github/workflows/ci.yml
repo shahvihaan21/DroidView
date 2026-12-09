@@ -2,14 +2,14 @@ name: CI
 
 on:
   push:
-    branches: [main, work/**, fix/**, feat/**]
+    branches: [main, work/**, fix/**, feat/**, browser-only]
   pull_request:
     branches: [main]
   workflow_dispatch:
 
 jobs:
   verify:
-    name: Cross-platform verification
+    name: Browser app verification
     strategy:
       fail-fast: false
       matrix:
@@ -22,16 +22,5 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Install dependencies
-        run: npm install --no-audit --no-fund
-      - name: Dependency audit
-        run: npm audit --audit-level=moderate
-      - name: Typecheck
-        run: npm run typecheck
-      - name: Unit tests
-        run: npm test
-      - name: Build desktop application
-        run: npm run build
-      - name: Electron integration tests
-        if: runner.os == 'Windows'
-        run: npm run test:e2e
+      - name: Syntax and unit tests
+        run: npm run check
