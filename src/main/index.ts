@@ -119,8 +119,9 @@ function createWindow() {
       sendDiagnostic('Navigation failed (' + code + '): ' + description + ' — ' + validatedURL);
     }
   });
-  previewContents.on('console-message', (_event, level, message) => {
-    sendDiagnostic('Console ' + level + ': ' + message);
+  previewContents.on('console-message', event => {
+    const details = event as Electron.Event & { level: string; message: string };
+    sendDiagnostic('Console ' + details.level + ': ' + details.message);
   });
   previewContents.on('render-process-gone', (_event, details) => {
     console.error('[DroidView] Preview renderer process exited:', details);
@@ -160,8 +161,18 @@ function createWindow() {
   mainWindow.webContents.on('preload-error', (_event, preloadPath, error) => {
     console.error('[DroidView] Preload script failed:', preloadPath, error);
   });
-  mainWindow.webContents.on('console-message', (_event, level, message, line, sourceId) => {
-    if (level >= 2) console.error('[DroidView] UI console error:', { level, message, line, sourceId });
+  mainWindow.webContents.on('console-message', event => {
+    const details = event as Electron.Event & {
+      level: string; message: string; lineNumber: number; sourceId: string
+    };
+    if (details.level === 'warning' || details.level === 'error') {
+      console.error('[DroidView] UI console message:', {
+        level: details.level,
+        message: details.message,
+        line: details.lineNumber,
+        sourceId: details.sourceId
+      });
+    }
   });
   mainWindow.webContents.on('unresponsive', () => {
     console.error('[DroidView] Application UI became unresponsive.');

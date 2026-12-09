@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, work/**, fix/**]
+    branches: [main, work/**, fix/**, feat/**]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -32,3 +32,6 @@ jobs:
         run: npm test
       - name: Build desktop application
         run: npm run build
+      - name: Electron integration tests
+        if: runner.os == 'Windows'
+        run: npm run test:e2e
