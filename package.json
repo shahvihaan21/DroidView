@@ -11,7 +11,9 @@
     "preview": "electron-vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "test:all": "npm run typecheck && npm test && npm run build && npm run test:e2e"
   },
   "dependencies": {
     "react": "^19.1.0",
@@ -26,6 +28,7 @@
     "electron-vite": "^4.0.0",
     "typescript": "^5.8.3",
     "vite": "^6.3.5",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "@playwright/test": "^1.55.0"
   }
 }
