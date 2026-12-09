@@ -1,91 +1,166 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0d1420">
-  <meta name="description" content="A lightweight mobile viewport preview tool for web developers.">
-  <title>DroidView — Mobile Preview</title>
-  <link rel="stylesheet" href="/styles.css">
-  <script src="/app.js" defer></script>
-</head>
-<body>
-  <main class="app-shell">
-    <header class="topbar">
-      <a class="brand" href="/" aria-label="DroidView home">
-        <span class="brand-mark" aria-hidden="true">D</span>
-        <span class="brand-copy">
-          <strong>DroidView</strong>
-          <small>Mobile Web Preview</small>
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0d1420">
+    <meta
+      name="description"
+      content="A lightweight mobile viewport preview tool for web developers."
+    >
+    <title>DroidView — Mobile Preview</title>
+
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/app.js" defer></script>
+  </head>
+
+  <body>
+    <main class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="/" aria-label="DroidView home">
+          <span class="brand-mark" aria-hidden="true">D</span>
+          <span class="brand-copy">
+            <strong>DroidView</strong>
+            <small>Mobile Web Preview</small>
+          </span>
+        </a>
+
+        <form id="address-form" class="address">
+          <span class="address-glyph" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <circle cx="10.8" cy="10.8" r="6.8"></circle>
+              <path d="m16 16 4.2 4.2"></path>
+            </svg>
+          </span>
+
+          <input
+            id="preview-url"
+            type="url"
+            value="http://localhost:5173"
+            aria-label="Website URL"
+            placeholder="Enter a website URL…"
+            autocomplete="url"
+            spellcheck="false"
+          >
+
+          <button class="primary" type="submit">
+            Load preview
+            <span aria-hidden="true">↗</span>
+          </button>
+        </form>
+
+        <button
+          id="refresh"
+          class="icon-button"
+          type="button"
+          title="Reload preview"
+          aria-label="Reload preview"
+        >
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M20 11a8 8 0 0 0-14.7-3L4 10"></path>
+            <path d="M4 5v5h5"></path>
+            <path d="M4 13a8 8 0 0 0 14.7 3L20 14"></path>
+            <path d="M20 19v-5h-5"></path>
+          </svg>
+        </button>
+      </header>
+
+      <nav class="controlbar" aria-label="Viewport settings">
+        <label class="control-group device-control">
+          <span>DEVICE</span>
+          <select id="device">
+            <option value="pixel">Pixel 8</option>
+            <option value="galaxy">Galaxy S24</option>
+            <option value="iphone">iPhone 15</option>
+            <option value="custom">Custom size</option>
+          </select>
+        </label>
+
+        <span class="control-divider" aria-hidden="true"></span>
+
+        <label class="control-group">
+          <span>WIDTH</span>
+          <span class="number-field">
+            <input id="width" type="number" min="240" max="1600" value="412">
+            <small>px</small>
+          </span>
+        </label>
+
+        <label class="control-group">
+          <span>HEIGHT</span>
+          <span class="number-field">
+            <input id="height" type="number" min="320" max="2400" value="915">
+            <small>px</small>
+          </span>
+        </label>
+
+        <button id="rotate" class="secondary" type="button">
+          <span aria-hidden="true">↻</span>
+          Rotate
+        </button>
+
+        <span id="status" class="status">
+          <i class="status-dot"></i>
+          Ready when you are
         </span>
-      </a>
+      </nav>
 
-      <form id="address-form" class="address">
-        <span class="address-glyph" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 4.2 4.2"></path></svg>
-        </span>
-        <input id="preview-url" type="url" value="http://localhost:5173" aria-label="Website URL" placeholder="Enter a website URL…" autocomplete="url" spellcheck="false">
-        <button class="primary" type="submit">Load preview <span aria-hidden="true">↗</span></button>
-      </form>
-
-      <button id="refresh" class="icon-button" type="button" title="Reload preview" aria-label="Reload preview">
-        <svg viewBox="0 0 24 24" fill="none"><path d="M20 11a8 8 0 0 0-14.7-3L4 10"></path><path d="M4 5v5h5"></path><path d="M4 13a8 8 0 0 0 14.7 3L20 14"></path><path d="M20 19v-5h-5"></path></svg>
-      </button>
-    </header>
-
-    <nav class="controlbar" aria-label="Viewport settings">
-      <label class="control-group device-control">
-        <span>DEVICE</span>
-        <select id="device">
-          <option value="pixel">Pixel 8</option>
-          <option value="galaxy">Galaxy S24</option>
-          <option value="iphone">iPhone 15</option>
-          <option value="custom">Custom size</option>
-        </select>
-      </label>
-      <span class="control-divider" aria-hidden="true"></span>
-      <label class="control-group">
-        <span>WIDTH</span>
-        <span class="number-field"><input id="width" type="number" min="240" max="1600" value="412"><small>px</small></span>
-      </label>
-      <label class="control-group">
-        <span>HEIGHT</span>
-        <span class="number-field"><input id="height" type="number" min="320" max="2400" value="915"><small>px</small></span>
-      </label>
-      <button id="rotate" class="secondary" type="button"><span aria-hidden="true">↻</span> Rotate</button>
-      <span id="status" class="status"><i class="status-dot"></i> Ready when you are</span>
-    </nav>
-
-    <section class="workspace">
-      <section class="stage" aria-label="Mobile website preview">
-        <div class="stage-caption">
-          <span class="eyebrow"><i></i> LIVE VIEWPORT</span>
-          <span id="dimensions" class="dimension-readout">412 × 915</span>
-        </div>
-        <div class="device-wrap">
-          <div id="device-frame" class="device-frame">
-            <iframe id="preview" title="Website preview" sandbox="allow-scripts allow-forms allow-pointer-lock" referrerpolicy="no-referrer"></iframe>
+      <section class="workspace">
+        <section class="stage" aria-label="Mobile website preview">
+          <div class="stage-caption">
+            <span class="eyebrow">
+              <i></i>
+              LIVE VIEWPORT
+            </span>
+            <span id="dimensions" class="dimension-readout">412 × 915</span>
           </div>
-        </div>
-        <div id="error" class="error-banner" role="alert" hidden></div>
-        <p class="stage-hint"><span class="hint-icon" aria-hidden="true">ⓘ</span> Preview runs inside your browser. Some websites may block iframe embedding.</p>
+
+          <div class="device-wrap">
+            <div id="device-frame" class="device-frame">
+              <iframe
+                id="preview"
+                title="Website preview"
+                sandbox="allow-scripts allow-forms allow-pointer-lock"
+                referrerpolicy="no-referrer"
+              ></iframe>
+            </div>
+          </div>
+
+          <div id="error" class="error-banner" role="alert" hidden></div>
+
+          <p class="stage-hint">
+            <span class="hint-icon" aria-hidden="true">ⓘ</span>
+            Preview runs inside your browser. Some websites may block iframe embedding.
+          </p>
+        </section>
+
+        <aside class="diagnostics">
+          <div class="diag-heading">
+            <span class="diag-title">
+              <strong>Activity</strong>
+              <small>Browser-level diagnostics</small>
+            </span>
+
+            <button id="clear-log" class="text-button" type="button">
+              Clear log
+            </button>
+          </div>
+
+          <div id="log-list" class="log-list" aria-live="polite">
+            <div class="empty-logs">
+              <span class="empty-icon" aria-hidden="true">⌁</span>
+              <strong>All quiet here</strong>
+              <p>Load a page to see navigation and frame-load events.</p>
+            </div>
+          </div>
+
+          <div class="diag-note">
+            <span class="note-dot"></span>
+            Only browser-visible events are reported.
+            Cross-origin page errors are not accessible.
+          </div>
+        </aside>
       </section>
-
-      <aside class="diagnostics">
-        <div class="diag-heading">
-          <span class="diag-title"><strong>Activity</strong><small>Browser-level diagnostics</small></span>
-          <button id="clear-log" class="text-button" type="button">Clear log</button>
-        </div>
-        <div id="log-list" class="log-list" aria-live="polite">
-          <div class="empty-logs">
-            <span class="empty-icon" aria-hidden="true">⌁</span>
-            <strong>All quiet here</strong>
-            <p>Load a page to see navigation and frame-load events.</p>
-          </div>
-        </div>
-        <div class="diag-note"><span class="note-dot"></span> Only browser-visible events are reported. Cross-origin page errors are not accessible.</div>
-      </aside>
-    </section>
-  </main>
-</body>
+    </main>
+  </body>
 </html>
