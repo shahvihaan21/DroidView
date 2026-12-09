@@ -12,11 +12,12 @@
   <main class="app-shell">
     <header class="topbar">
       <a class="brand" href="/" aria-label="DroidView home">
-        <span class="brand-mark">D</span>
-        <span><strong>DroidView</strong><small>Mobile web preview</small></span>
+        
+        <align="center"><span><strong>DroidView</strong>
+          <small>Mobile Web Preview</small></span>
       </a>
       <form id="address-form" class="address">
-        <span class="address-glyph" aria-hidden="true">↗</span>
+        <span class="address-glyph" aria-hidden="true">🔎</span>
         <input id="preview-url" type="url" value="http://localhost:5173" aria-label="Website URL" placeholder="http://localhost:5173" autocomplete="url" spellcheck="false">
         <button class="primary" type="submit">Load preview</button>
       </form>
@@ -47,7 +48,7 @@
           </div>
         </div>
         <div id="error" class="error-banner" role="alert" hidden></div>
-        <p class="stage-hint">The preview is embedded by your browser. Some websites block embedding; use a local development URL or a site that permits iframes.</p>
+        <p class="stage-hint">The preview is embedded by your browser.</p>
       </section>
 
       <aside class="diagnostics">
@@ -55,11 +56,8 @@
         <div id="log-list" class="log-list" aria-live="polite">
           <div class="empty-logs"><span>⌁</span><strong>Nothing to report</strong><p>Load a page to see navigation and frame-load status.</p></div>
         </div>
-        <div class="diag-foot">Cross-origin page console errors are not readable from a normal browser iframe.</div>
       </aside>
     </section>
-
-    <footer><span>VIRTUAL VIEWPORT · NOT AN ANDROID EMULATOR</span><span>Runs in your existing browser</span></footer>
   </main>
 </body>
 </html>
