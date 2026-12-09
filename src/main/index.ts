@@ -119,7 +119,8 @@ function createWindow() {
       sendDiagnostic('Navigation failed (' + code + '): ' + description + ' — ' + validatedURL);
     }
   });
-  previewContents.on('console-message', (_event, details) => {
+  previewContents.on('console-message', event => {
+    const details = event as Electron.Event & { level: string; message: string };
     sendDiagnostic('Console ' + details.level + ': ' + details.message);
   });
   previewContents.on('render-process-gone', (_event, details) => {
@@ -160,9 +161,12 @@ function createWindow() {
   mainWindow.webContents.on('preload-error', (_event, preloadPath, error) => {
     console.error('[DroidView] Preload script failed:', preloadPath, error);
   });
-  mainWindow.webContents.on('console-message', (_event, details) => {
-    if (details.level >= 2) {
-      console.error('[DroidView] UI console error:', {
+  mainWindow.webContents.on('console-message', event => {
+    const details = event as Electron.Event & {
+      level: string; message: string; lineNumber: number; sourceId: string
+    };
+    if (details.level === 'warning' || details.level === 'error') {
+      console.error('[DroidView] UI console message:', {
         level: details.level,
         message: details.message,
         line: details.lineNumber,
