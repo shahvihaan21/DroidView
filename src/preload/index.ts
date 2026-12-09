@@ -16,5 +16,10 @@ contextBridge.exposeInMainWorld('droidview', {
     const listener = (_event: Electron.IpcRendererEvent, message: string) => callback(message);
     ipcRenderer.on('preview:diagnostic', listener);
     return () => ipcRenderer.removeListener('preview:diagnostic', listener);
+  },
+  onBoundsRequest: (callback: () => void) => {
+    const listener = () => callback();
+    ipcRenderer.on('preview:request-bounds', listener);
+    return () => ipcRenderer.removeListener('preview:request-bounds', listener);
   }
 });

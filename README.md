@@ -6,7 +6,7 @@ DroidView renders web projects in a configurable mobile-sized Chromium viewport.
 
 ## Current implementation
 
-The initial implementation uses an independently authored Electron + React + TypeScript shell. It uses Electron's Chromium runtime and a separate WebContentsView for the untrusted preview page. Features include URL loading, device presets, custom viewport dimensions, DPR and touch emulation, rotation, refresh, Chromium DevTools, and basic console/navigation diagnostics.
+The initial implementation uses an independently authored Electron + React + TypeScript shell. It uses Electron's Chromium runtime and a separate `WebContentsView` for the untrusted preview page. Features include URL loading, device presets, custom viewport dimensions, DPR and touch emulation, rotation, refresh, Chromium DevTools, and basic console/navigation diagnostics.
 
 ## Requirements
 
@@ -27,9 +27,14 @@ npm run dev
 npm run typecheck
 npm test
 npm run build
+npm audit --audit-level=moderate
 ```
 
-Start your own web development server, then enter its URL (for example http://localhost:5173). Existing project-side HMR remains responsible for live updates; DroidView does not replace your dev server.
+Start your own web development server, then enter its URL (for example `http://localhost:5173`). Existing project-side HMR remains responsible for live updates; DroidView does not replace your dev server.
+
+## Workspace
+
+See [docs/WORKSPACE.md](docs/WORKSPACE.md) for the folder layout and placement rules.
 
 ## Reuse decision
 
@@ -37,7 +42,7 @@ Responsively App was inspected as a mature Electron-based reference. Its reposit
 
 ## Security
 
-The app UI and previewed website run in separate renderer processes. The preview has no Node integration or preload bridge. Navigation is limited to HTTP/HTTPS, pop-ups are denied, and preview permissions are denied by default. This is a baseline, not a security certification.
+The app UI and previewed website run in separate renderer processes. The preview has no Node integration or preload bridge. Navigation is limited to HTTP/HTTPS, pop-ups are denied, and preview permissions are denied by default. The application UI has a restrictive Content Security Policy and a trusted-navigation check. This is a baseline, not a security certification.
 
 ## Limitations
 

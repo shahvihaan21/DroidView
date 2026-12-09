@@ -16,6 +16,7 @@ export type DroidViewApi = {
   openDevTools: () => void;
   onStatus: (callback: (status: string) => void) => () => void;
   onDiagnostic: (callback: (message: string) => void) => () => void;
+  onBoundsRequest: (callback: () => void) => () => void;
 };
 
 declare global {
