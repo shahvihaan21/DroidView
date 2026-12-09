@@ -1,6 +1,6 @@
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { afterAll, beforeAll, expect, test, _electron as electron, type ElectronApplication, type Page } from '@playwright/test';
+import { expect, test, _electron as electron, type ElectronApplication, type Page } from '@playwright/test';
 
 let fixtureServer: Server;
 let fixtureUrl = '';
@@ -8,7 +8,7 @@ let electronApp: ElectronApplication;
 let page: Page;
 let previewBridgeExposure: string | undefined;
 
-beforeAll(async () => {
+test.beforeAll(async () => {
   fixtureServer = createServer((request, response) => {
     const requestUrl = new URL(request.url ?? '/', 'http://127.0.0.1');
     if (requestUrl.pathname === '/bridge-check') {
@@ -51,7 +51,7 @@ beforeAll(async () => {
   await page.waitForLoadState('domcontentloaded');
 }, 60_000);
 
-afterAll(async () => {
+test.afterAll(async () => {
   if (electronApp) await electronApp.close();
   if (fixtureServer?.listening) {
     await new Promise<void>(resolve => fixtureServer.close(() => resolve()));
