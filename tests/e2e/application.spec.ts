@@ -8,7 +8,7 @@ let electronApp: ElectronApplication;
 let page: Page;
 let previewBridgeExposure: string | undefined;
 
-test.beforeAll(async () => {
+test.beforeAll('start fixture server and Electron', async () => {
   fixtureServer = createServer((request, response) => {
     const requestUrl = new URL(request.url ?? '/', 'http://127.0.0.1');
     if (requestUrl.pathname === '/bridge-check') {
@@ -51,7 +51,7 @@ test.beforeAll(async () => {
   await page.waitForLoadState('domcontentloaded');
 }, 60_000);
 
-test.afterAll(async () => {
+test.afterAll('close Electron and fixture server', async () => {
   if (electronApp) await electronApp.close();
   if (fixtureServer?.listening) {
     await new Promise<void>(resolve => fixtureServer.close(() => resolve()));
