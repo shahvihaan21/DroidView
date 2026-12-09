@@ -4,7 +4,9 @@ import assert from 'node:assert/strict';
 function validateUrl(input) {
   const raw = input.trim();
   if (!raw) throw new Error('Enter a website address.');
-  const candidate = /^[a-zA-Z][a-zA-Z\d+.-]*:/.test(raw) ? raw : `http://${raw}`;
+  const hostWithPort = /^[^/:\s]+:\d+(?:[/?#]|$)/.test(raw);
+  const hasScheme = /^[a-zA-Z][a-zA-Z\d+.-]*:/.test(raw) && !hostWithPort;
+  const candidate = hasScheme ? raw : `http://${raw}`;
   let parsed;
   try { parsed = new URL(candidate); } catch { throw new Error('That address is not valid.'); }
   if (!['http:', 'https:'].includes(parsed.protocol)) throw new Error('Only HTTP and HTTPS addresses can be previewed.');
@@ -12,7 +14,7 @@ function validateUrl(input) {
   return parsed.href;
 }
 
-test('adds http to a local development host', () => {
+test('adds http to a local development host with a port', () => {
   assert.equal(validateUrl('localhost:5173'), 'http://localhost:5173/');
 });
 test('accepts https addresses', () => {
