@@ -40,7 +40,7 @@ test('boots DroidView, verifies its bridge, and exercises an isolated preview', 
     const fixtureUrl = `http://127.0.0.1:${address.port}/`;
 
     electronApp = await electron.launch({
-      args: ['.', '--disable-gpu'],
+      args: ['.'],
       timeout: 45_000,
       env: {
         ...process.env,
