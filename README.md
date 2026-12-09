@@ -51,3 +51,7 @@ A desktop Chromium viewport cannot reproduce every Android OEM browser, GPU pipe
 ## Licence
 
 DroidView original code: MIT. Third-party dependencies retain their own licences. Responsively source code has not been copied.
+
+## Remote development
+
+To work from a phone or another device, see [Remote development with GitHub Codespaces](docs/REMOTE_DEVELOPMENT.md).
