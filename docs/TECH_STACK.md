@@ -1,6 +1,6 @@
 # Technology Decision
 
-Status: selected for the first functional V1 implementation.
+Status: selected for V1; Electron remains the desktop runtime.
 
 | Technology | Role | Decision |
 |---|---|---|
@@ -11,13 +11,18 @@ Status: selected for the first functional V1 implementation.
 | Electron debugger / CDP | Device metrics and touch emulation | Use narrowly |
 | electron-vite | Main, preload and renderer build/dev integration | Adopt |
 | Vitest | Unit tests | Adopt |
-| Playwright | End-to-end tests | Defer; test-only |
-| Tauri | Alternative shell | Reject for V1 due to system-webview variability |
-| Responsively App source | Reuse candidate | Reference only; no source copied due to AGPL-3.0 |
+| Playwright | Windows Electron startup and preview integration smoke tests | Adopt; test-only |
+| Tauri | Alternative shell | Not selected for V1; no migration planned |
 
 ## Version policy
 
-Initial package ranges are declared in package.json. CI uses Node.js 22. A committed lockfile must be generated and reviewed on a developer machine before producing a distributable release. Do not publish a release from floating dependency ranges.
+Runtime and development dependency ranges are declared in package.json. CI uses Node.js 22 and runs dependency audit, typecheck, unit tests and production build on Windows and Ubuntu. The Electron integration suite runs on Windows, the primary target platform.
+
+A committed lockfile must be generated and reviewed on a developer machine before producing a distributable release. Do not publish a release from floating dependency ranges.
+
+## Why Electron remains selected
+
+DroidView already uses React, TypeScript, Vite and Electron. Keeping the current stack avoids a risky rewrite and preserves its bundled Chromium runtime, established JavaScript ecosystem and existing integration points. Tauri would introduce Rust and system-WebView differences without solving the current startup issue by itself.
 
 ## Security constraints
 
