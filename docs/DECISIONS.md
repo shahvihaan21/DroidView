@@ -1,52 +1,31 @@
 # Architecture Decision Log
 
-Status labels: **Proposed**, **Accepted**, **Rejected**, **Superseded**.
-
-## D-001 — Product definition
+## D-001 — Browser-first product
 - Status: Accepted
-- Decision: DroidView previews web interfaces in a virtual Android-style viewport using browser technology.
-- Consequence: It is not a full Android emulator and does not run native Android apps.
+- Decision: DroidView is a browser-based responsive viewport preview tool.
+- Rationale: The user prefers opening the tool in an existing browser rather than maintaining a desktop wrapper.
+- Consequence: No Electron, React, TypeScript, or desktop runtime.
 
-## D-002 — Windows-first V1
+## D-002 — Minimal stack
 - Status: Accepted
-- Decision: Prioritize Windows desktop release.
-- Consequence: Cross-platform packaging is not a V1 requirement.
+- Decision: Use HTML, CSS, browser JavaScript, and Node.js built-in HTTP serving.
+- Consequence: No third-party runtime dependencies or frontend build system.
 
-## D-003 — One preview instance
+## D-003 — One preview surface
 - Status: Accepted
-- Decision: Start with one primary preview surface.
-- Consequence: Lower UI, lifecycle, and debugging complexity.
+- Decision: Start with one iframe-based preview.
+- Consequence: Simple interaction model; browser iframe restrictions apply.
 
-## D-004 — Reuse before rebuilding
+## D-004 — Preview is untrusted
 - Status: Accepted
-- Decision: Inspect Responsively App and established libraries before implementing preview infrastructure.
-- Consequence: No major implementation until Phase 0 research supports the architecture.
+- Decision: Keep the preview in a sandboxed iframe and do not proxy pages or rewrite target security headers.
+- Consequence: Some websites may not embed, and sandbox restrictions may affect storage or APIs.
 
-## D-005 — Candidate stack
-- Status: Proposed
-- Candidates: Electron, React, TypeScript, CDP, Vite, Playwright.
-- Next action: Validate APIs, maintenance, security, and licensing.
-
-## D-006 — Third-party licence review
+## D-005 — Browser-platform limits
 - Status: Accepted
-- Decision: Review licence and obligations before adopting third-party code.
-- Note: Responsively App is identified as AGPL-3.0 candidate; verify current licence and seek appropriate legal guidance for distribution decisions.
+- Decision: Treat viewport presets as CSS dimensions, not full device emulation.
+- Consequence: No programmatic DPR override, physical touch emulation, cross-origin console access, or Android OS simulation.
 
-## D-007 — Preview is untrusted
+## D-006 — Project licence
 - Status: Accepted
-- Decision: Isolate preview content from desktop privileges.
-- Consequence: Narrow preload bridge, validated IPC, restrictive navigation policy.
-
-## D-008 — Project licence
-- Status: Accepted
-- Decision: The repository currently contains an MIT LICENSE. This does not relicense third-party components; each dependency/source retains its own terms.
-
-## Template
-### D-XXX — Title
-- Status:
-- Context:
-- Decision:
-- Alternatives:
-- Consequences:
-- Evidence:
-- Date:
+- Decision: The repository declares MIT. Third-party dependencies retain their own licences.
