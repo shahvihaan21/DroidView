@@ -140,7 +140,6 @@ function createWindow() {
       event.preventDefault();
     }
   });
-  mainWindow.webContents.on('set-window-open-handler' as never, (() => undefined) as never);
   mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   mainWindow.webContents.on('did-finish-load', () => {
     console.info('[DroidView] Application UI finished loading:', mainWindow?.webContents.getURL());
