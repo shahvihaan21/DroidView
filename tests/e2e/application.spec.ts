@@ -1,5 +1,5 @@
 import { createServer, type Server } from 'node:http';
-import { AddressInfo } from 'node:net';
+import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, expect, test, _electron as electron, type ElectronApplication, type Page } from '@playwright/test';
 
 let fixtureServer: Server;
