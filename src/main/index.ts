@@ -1,4 +1,4 @@
-import { app, BrowserWindow, WebContentsView, ipcMain, session } from 'electron';
+import { app, BrowserWindow, WebContentsView, ipcMain, session, dialog } from 'electron';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { normalizePreviewUrl } from '../shared/url';
@@ -9,6 +9,17 @@ let mainWindow: BrowserWindow | null = null;
 let previewView: WebContentsView | null = null;
 let activeProfile: DeviceProfile = { id: 'pixel-8', name: 'Pixel 8', width: 412, height: 915, deviceScaleFactor: 2.625 };
 let touchEnabled = true;
+
+function reportStartupError(stage: string, error: unknown) {
+  const detail = error instanceof Error ? error.stack ?? error.message : String(error);
+  const message = `[DroidView] ${stage}: ${detail}`;
+  console.error(message);
+  if (app.isReady()) dialog.showErrorBox('DroidView startup error', message);
+}
+
+process.on('uncaughtExceptionMonitor', (error, origin) => {
+  console.error(`[DroidView] Uncaught exception (${origin}):`, error);
+});
 
 const isTrustedUi = (event: Electron.IpcMainEvent | Electron.IpcMainInvokeEvent) =>
   mainWindow !== null && event.sender === mainWindow.webContents
@@ -53,10 +64,19 @@ async function applyEmulation() {
     });
   } catch (error) {
     sendDiagnostic('Emulation warning: ' + String(error));
+    console.warn('[DroidView] Preview emulation warning:', error);
   }
 }
 
 function createWindow() {
+  console.info('[DroidView] Creating application window', {
+    electron: process.versions.electron,
+    chrome: process.versions.chrome,
+    node: process.versions.node,
+    platform: process.platform,
+    rendererUrl: process.env.ELECTRON_RENDERER_URL ?? null
+  });
+
   mainWindow = new BrowserWindow({
     width: 1440,
     height: 1000,
@@ -103,29 +123,63 @@ function createWindow() {
     sendDiagnostic('Console ' + level + ': ' + message);
   });
   previewContents.on('render-process-gone', (_event, details) => {
+    console.error('[DroidView] Preview renderer process exited:', details);
     sendStatus('Preview process stopped');
     sendDiagnostic('Preview renderer stopped: ' + details.reason);
   });
 
   mainWindow.webContents.on('will-navigate', (event, url) => {
-    if (!isTrustedAppUrl(url)) event.preventDefault();
+    if (!isTrustedAppUrl(url)) {
+      console.error('[DroidView] Blocked application UI navigation:', url);
+      event.preventDefault();
+    }
   });
   mainWindow.webContents.on('will-redirect', (event, url) => {
-    if (!isTrustedAppUrl(url)) event.preventDefault();
+    if (!isTrustedAppUrl(url)) {
+      console.error('[DroidView] Blocked application UI redirect:', url);
+      event.preventDefault();
+    }
   });
+  mainWindow.webContents.on('set-window-open-handler' as never, (() => undefined) as never);
   mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  mainWindow.webContents.on('did-finish-load', () => {
+    console.info('[DroidView] Application UI finished loading:', mainWindow?.webContents.getURL());
+  });
+  mainWindow.webContents.on('did-fail-load', (_event, code, description, validatedURL, isMainFrame) => {
+    if (isMainFrame && code !== -3) {
+      console.error('[DroidView] Application UI failed to load:', { code, description, validatedURL });
+      dialog.showErrorBox('DroidView could not load its interface', `Error ${code}: ${description}\n\n${validatedURL}`);
+    }
+  });
+  mainWindow.webContents.on('render-process-gone', (_event, details) => {
+    console.error('[DroidView] Application UI renderer exited unexpectedly:', details);
+    dialog.showErrorBox(
+      'DroidView interface crashed',
+      `The application interface renderer exited.\nReason: ${details.reason}\nExit code: ${details.exitCode}\n\nCheck the terminal output for additional diagnostics.`
+    );
+  });
+  mainWindow.webContents.on('preload-error', (_event, preloadPath, error) => {
+    console.error('[DroidView] Preload script failed:', preloadPath, error);
+  });
+  mainWindow.webContents.on('console-message', (_event, level, message, line, sourceId) => {
+    if (level >= 2) console.error('[DroidView] UI console error:', { level, message, line, sourceId });
+  });
+  mainWindow.webContents.on('unresponsive', () => {
+    console.error('[DroidView] Application UI became unresponsive.');
+  });
+  mainWindow.on('close', () => console.info('[DroidView] Application window close requested.'));
   mainWindow.on('resize', () => mainWindow?.webContents.send('preview:request-bounds'));
   mainWindow.on('closed', () => {
+    console.info('[DroidView] Application window closed.');
     try { previewView?.webContents.debugger.detach(); } catch { /* already detached */ }
     previewView = null;
     mainWindow = null;
   });
 
-  if (process.env.ELECTRON_RENDERER_URL) {
-    void mainWindow.loadURL(process.env.ELECTRON_RENDERER_URL);
-  } else {
-    void mainWindow.loadFile(join(__dirname, '../renderer/index.html'));
-  }
+  const load = process.env.ELECTRON_RENDERER_URL
+    ? mainWindow.loadURL(process.env.ELECTRON_RENDERER_URL)
+    : mainWindow.loadFile(join(__dirname, '../renderer/index.html'));
+  void load.catch(error => reportStartupError('Failed to load application UI', error));
 }
 
 ipcMain.handle('preview:navigate', async (event, input: unknown) => {
@@ -172,10 +226,17 @@ ipcMain.on('preview:devtools', event => {
 });
 
 app.whenReady().then(() => {
+  console.info('[DroidView] Electron app is ready.');
   session.defaultSession.setPermissionRequestHandler((_webContents, _permission, callback) => callback(false));
   createWindow();
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
-});
+}).catch(error => reportStartupError('Electron app initialization failed', error));
 
-app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
-app.on('before-quit', () => { try { previewView?.webContents.debugger.detach(); } catch { /* already detached */ } });
+app.on('window-all-closed', () => {
+  console.info('[DroidView] All application windows closed.');
+  if (process.platform !== 'darwin') app.quit();
+});
+app.on('before-quit', () => {
+  console.info('[DroidView] Application is quitting.');
+  try { previewView?.webContents.debugger.detach(); } catch { /* already detached */ }
+});
