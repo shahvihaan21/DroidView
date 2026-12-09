@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0e14">
+  <title>DroidView — Mobile Preview</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <main class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="DroidView home">
+        <span class="brand-mark">D</span>
+        <span><strong>DroidView</strong><small>Mobile web preview</small></span>
+      </a>
+      <form id="address-form" class="address">
+        <span class="address-glyph" aria-hidden="true">↗</span>
+        <input id="preview-url" type="url" value="http://localhost:5173" aria-label="Website URL" placeholder="http://localhost:5173" autocomplete="url" spellcheck="false">
+        <button class="primary" type="submit">Load preview</button>
+      </form>
+      <button id="refresh" class="icon-button" type="button" title="Reload preview" aria-label="Reload preview">↻</button>
+    </header>
+
+    <nav class="controlbar" aria-label="Viewport settings">
+      <label>DEVICE
+        <select id="device">
+          <option value="pixel">Pixel 8</option>
+          <option value="galaxy">Galaxy S24</option>
+          <option value="iphone">iPhone 15</option>
+          <option value="custom">Custom</option>
+        </select>
+      </label>
+      <label>WIDTH <input id="width" type="number" min="240" max="1600" value="412"></label>
+      <label>HEIGHT <input id="height" type="number" min="320" max="2400" value="915"></label>
+      <button id="rotate" class="secondary" type="button">↻ Rotate</button>
+      <span id="status" class="status"><i class="status-dot"></i> Ready when you are</span>
+    </nav>
+
+    <section class="workspace">
+      <section class="stage" aria-label="Mobile website preview">
+        <div class="stage-caption"><span>LIVE VIEWPORT</span><span id="dimensions">412 × 915</span></div>
+        <div class="device-wrap">
+          <div id="device-frame" class="device-frame">
+            <iframe id="preview" title="Website preview" sandbox="allow-scripts allow-forms allow-pointer-lock" referrerpolicy="no-referrer"></iframe>
+          </div>
+        </div>
+        <div id="error" class="error-banner" role="alert" hidden></div>
+        <p class="stage-hint">The preview is embedded by your browser. Some websites block embedding; use a local development URL or a site that permits iframes.</p>
+      </section>
+
+      <aside class="diagnostics">
+        <div class="diag-heading"><span><strong>Preview status</strong><small>Browser-level diagnostics</small></span><button id="clear-log" type="button">Clear</button></div>
+        <div id="log-list" class="log-list" aria-live="polite">
+          <div class="empty-logs"><span>⌁</span><strong>Nothing to report</strong><p>Load a page to see navigation and frame-load status.</p></div>
+        </div>
+        <div class="diag-foot">Cross-origin page console errors are not readable from a normal browser iframe.</div>
+      </aside>
+    </section>
+
+    <footer><span>VIRTUAL VIEWPORT · NOT AN ANDROID EMULATOR</span><span>Runs in your existing browser</span></footer>
+  </main>
+</body>
+</html>
