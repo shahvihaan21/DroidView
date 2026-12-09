@@ -34,7 +34,9 @@ function setStatus(message, bad = false) {
 function validateUrl(input) {
   const raw = input.trim();
   if (!raw) throw new Error('Enter a website address.');
-  const candidate = /^[a-zA-Z][a-zA-Z\d+.-]*:/.test(raw) ? raw : `http://${raw}`;
+  const hostWithPort = /^[^/:\s]+:\d+(?:[/?#]|$)/.test(raw);
+  const hasScheme = /^[a-zA-Z][a-zA-Z\d+.-]*:/.test(raw) && !hostWithPort;
+  const candidate = hasScheme ? raw : `http://${raw}`;
   let parsed;
   try { parsed = new URL(candidate); } catch { throw new Error('That address is not valid.'); }
   if (!['http:', 'https:'].includes(parsed.protocol)) {
@@ -53,10 +55,8 @@ function updateViewport() {
   heightInput.value = height;
   frameShell.style.width = `${width + 16}px`;
   frameShell.style.height = `${height + 16}px`;
-  frame.style.width = `${width + 16}px`;
-  frame.style.height = `${height + 16}px`;
-  frame.style.setProperty('--preview-width', `${width}px`);
-  frame.style.setProperty('--preview-height', `${height}px`);
+  frame.style.width = `${width}px`;
+  frame.style.height = `${height}px`;
   dimensions.textContent = `${width} × ${height}`;
 }
 
@@ -85,9 +85,8 @@ form.addEventListener('submit', event => {
 
 document.querySelector('#refresh').addEventListener('click', () => {
   if (!frame.src || frame.src === 'about:blank') return;
-  setStatus('Reloading…');
-  try { frame.contentWindow.location.reload(); }
-  catch { frame.src = frame.src; }
+  frame.src = frame.src;
+  setStatus('Reload requested');
   log('Reload requested');
 });
 
@@ -116,15 +115,9 @@ document.querySelector('#rotate').addEventListener('click', () => {
 
 frame.addEventListener('load', () => {
   if (frame.src === 'about:blank') return;
-  setStatus('Frame loaded');
-  log('The browser reports that the preview frame loaded.');
+  setStatus('Frame load event received');
+  log('Browser fired the preview frame load event. This does not guarantee the target application rendered successfully.');
   errorBanner.hidden = true;
-});
-frame.addEventListener('error', () => {
-  setStatus('Frame failed to load', true);
-  errorBanner.textContent = 'The browser could not load this page. Check the address and network connection.';
-  errorBanner.hidden = false;
-  log('The browser reported a frame loading error.', 'error');
 });
 
 document.querySelector('#clear-log').addEventListener('click', () => {
