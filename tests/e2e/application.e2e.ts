@@ -40,7 +40,7 @@ test('boots DroidView, verifies its bridge, and exercises an isolated preview', 
     const fixtureUrl = `http://127.0.0.1:${address.port}/`;
 
     electronApp = await electron.launch({
-      args: ['.'],
+      args: ['.', '--disable-gpu'],
       timeout: 45_000,
       env: {
         ...process.env,
@@ -49,6 +49,8 @@ test('boots DroidView, verifies its bridge, and exercises an isolated preview', 
       }
     });
     const page = await electronApp.firstWindow();
+    page.on('close', () => console.error('[E2E] Electron BrowserWindow closed.'));
+    electronApp.process().on('exit', (code, signal) => console.error('[E2E] Electron process exited:', { code, signal }));
     await page.waitForLoadState('domcontentloaded');
 
     await expect(page.locator('.brand strong')).toHaveText('DroidView');
