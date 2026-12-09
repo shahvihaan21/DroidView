@@ -66,12 +66,15 @@ function createWindow() {
   mainWindow.contentView.addChildView(previewView);
   previewView.setBounds({ x: 420, y: 160, width: activeProfile.width, height: activeProfile.height });
   previewView.setBackgroundColor('#ffffff');
+  previewView.setBorderRadius(23);
 
   const previewContents = previewView.webContents;
   previewContents.setWindowOpenHandler(() => ({ action: 'deny' }));
-  previewContents.on('will-navigate', (event, url) => {
+  const allowWebNavigation = (event: Electron.Event, url: string) => {
     try { normalizePreviewUrl(url); } catch { event.preventDefault(); }
-  });
+  };
+  previewContents.on('will-navigate', allowWebNavigation);
+  previewContents.on('will-redirect', allowWebNavigation);
   previewContents.on('did-start-loading', () => sendStatus('Loading preview…'));
   previewContents.on('did-stop-loading', () => sendStatus('Preview ready'));
   previewContents.on('did-fail-load', (_event, code, description, validatedURL, isMainFrame) => {
@@ -80,8 +83,8 @@ function createWindow() {
       sendDiagnostic(`Navigation failed (${code}): ${description} — ${validatedURL}`);
     }
   });
-  previewContents.on('console-message', (_event, details) => {
-    sendDiagnostic(`Console ${details.level}: ${details.message}`);
+  previewContents.on('console-message', (_event, level, message) => {
+    sendDiagnostic(`Console ${level}: ${message}`);
   });
   previewContents.on('render-process-gone', (_event, details) => {
     sendStatus('Preview process stopped');
@@ -136,7 +139,9 @@ ipcMain.on('preview:bounds', (event, bounds: PreviewBounds) => {
 ipcMain.on('preview:device', (event, profile: DeviceProfile, touch: boolean) => {
   if (!isTrustedUi(event) || !previewView) return;
   if (![profile.width, profile.height, profile.deviceScaleFactor].every(Number.isFinite)) return;
+  if (!Number.isInteger(profile.width) || !Number.isInteger(profile.height)) return;
   if (profile.width < 240 || profile.width > 1600 || profile.height < 320 || profile.height > 2400) return;
+  if (profile.deviceScaleFactor < 0.5 || profile.deviceScaleFactor > 5) return;
   activeProfile = { ...profile };
   touchEnabled = Boolean(touch);
   void applyEmulation();
