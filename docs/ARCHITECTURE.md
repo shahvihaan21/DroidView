@@ -1,6 +1,6 @@
 # Architecture
 
-Status: initial implementation selected; hardening and integration verification remain in progress.
+Status: Electron V1 implementation; startup diagnostics and Windows integration smoke tests are in place. Full device-emulation and adversarial security E2E coverage remain future work.
 
 ## Components
 
@@ -16,7 +16,7 @@ Status: initial implementation selected; hardening and integration verification 
 2. Application UI has no direct Node.js access and receives only explicitly exposed bridge methods.
 3. Previewed website is untrusted and runs in its own WebContentsView with no preload bridge, no Node integration and sandboxing enabled.
 
-Preview content must never call privileged IPC directly. IPC handlers validate that the sender is the application UI webContents.
+Preview content must never call privileged IPC directly. IPC handlers validate that the sender is the application UI webContents and its main frame.
 
 ## Preview lifecycle
 
@@ -39,6 +39,9 @@ Only HTTP and HTTPS addresses are accepted. Preview pop-ups are denied. Permissi
 
 The developer's existing server and page runtime remain responsible for HMR/live reload. DroidView does not watch source files or inject a second live-reload server.
 
-## Testing
+## Verification
 
-Unit tests cover URL normalization and protocol rejection. CI performs TypeScript checks, unit tests and a production bundle. Next: local fixture E2E for navigation, bounds, metrics, touch, diagnostics and IPC sender validation.
+- Vitest covers URL normalization and protocol rejection, device profiles and preview bounds.
+- Playwright launches the built Electron app on Windows, verifies the renderer and preload bridge, loads a local HTTP fixture, checks that preview content cannot access the preload bridge, verifies console diagnostics, and checks unsupported-protocol rejection.
+- CI runs dependency audit, typecheck, unit tests and production build on Windows and Ubuntu; Electron integration smoke tests run on Windows.
+- Remaining coverage: explicit assertions for device metrics/touch state, resize/rotation behavior, popup denial, permissions, redirects and malformed IPC.
